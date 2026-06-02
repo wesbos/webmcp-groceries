@@ -24,6 +24,14 @@
   text-transform: uppercase;
 }
 
+.error-message {
+  margin: 1rem auto 0;
+  max-width: 60rem;
+  color: #c00;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Board (Kanban-style columns)                                      */
 /* ------------------------------------------------------------------ */
@@ -33,6 +41,143 @@
   padding: 2rem;
   overflow-x: auto;
   align-items: flex-start;
+}
+
+.mcp-app-header {
+  padding-top: 2rem;
+}
+
+.mcp-app-controls,
+.mcp-store-actions {
+  display: flex;
+  gap: 1rem;
+  padding: 0 2rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.mcp-app-controls .add-item-form {
+  min-width: min(36rem, 100%);
+  border: 2.5px solid var(--dark);
+}
+
+.refresh-btn,
+.mcp-store-actions button {
+  border: 2.5px solid var(--dark);
+  background: var(--light);
+  color: var(--dark);
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 900;
+  padding: 0.9rem 1.2rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--dark);
+}
+
+.refresh-btn:disabled,
+.mcp-store-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mcp-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 1.5rem;
+  padding: 2rem;
+}
+
+.mcp-card,
+.mcp-list-view,
+.mcp-focused-form {
+  background: var(--light);
+  border: 2.5px solid var(--dark);
+  box-shadow: 5px 5px 0 var(--dark);
+  padding: 1.5rem;
+}
+
+.mcp-card h2,
+.mcp-focused-form h2,
+.mcp-list-view h2,
+.mcp-group h3 {
+  margin-top: 0;
+}
+
+.mcp-card code {
+  display: block;
+  margin: 1rem 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+  opacity: 0.7;
+}
+
+.mcp-list-view,
+.mcp-focused-form {
+  margin: 1rem auto;
+  width: min(100%, 72rem);
+}
+
+.mcp-focused-form {
+  width: min(100%, 48rem);
+}
+
+.mcp-list-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.mcp-group {
+  border-top: 2px solid var(--dark);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+.mcp-group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mcp-group li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--imGoingToFaint);
+}
+
+.mcp-group li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-group button {
+  border: 2px solid var(--dark);
+  background: var(--light);
+  color: var(--dark);
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 900;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.mcp-focused-form .add-item-form {
+  border: 2.5px solid var(--dark);
+}
+
+.mcp-focused-form select {
+  border: none;
+  border-right: 2.5px solid var(--dark);
+  background: var(--imGoingToFaint);
+  color: var(--dark);
+  font-family: inherit;
+  font-size: 1.4rem;
+  padding: 1rem;
 }
 
 /* ------------------------------------------------------------------ */
