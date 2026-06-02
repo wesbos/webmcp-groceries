@@ -180,6 +180,39 @@
   padding: 1rem;
 }
 
+.mcp-code-mode {
+  margin: 1rem auto;
+  width: min(100%, 78rem);
+  background: var(--light);
+  border: 2.5px solid var(--dark);
+  box-shadow: 5px 5px 0 var(--dark);
+  overflow: hidden;
+}
+
+.mcp-code-mode-header {
+  padding: 1rem 1.25rem;
+  background: var(--dark);
+  color: var(--light);
+}
+
+.mcp-code-mode-header h2 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.mcp-code-mode-header p {
+  margin: 0.5rem 0 0;
+  opacity: 0.75;
+}
+
+.mcp-code-mode-frame {
+  display: block;
+  width: 100%;
+  min-height: 12rem;
+  border: 0;
+  background: var(--light);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Store column                                                      */
 /* ------------------------------------------------------------------ */

@@ -13,14 +13,21 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts the Hono backend on `http://localhost:3001` and the Vite app on `http://localhost:5173`. The browser app calls `/api/*`, which Vite proxies to Hono.
+`pnpm dev` builds the web and MCP App bundles in watch mode, then serves the frontend, REST API, and MCP endpoint from one Hono URL:
+
+```text
+http://localhost:5577
+```
+
+If you want Vite's separate hot-reload server, use `pnpm dev:vite` instead. That runs Vite on `http://localhost:5173` and proxies `/api/*` and `/mcp` to Hono on `http://localhost:5577`.
 
 SQLite data is stored in `data/groceries.sqlite` by default. Set `GROCERIES_DB_PATH=/path/to/file.sqlite` to use a different database file. The demo seed data is inserted only when the database is empty.
 
 ## Scripts
 
 ```bash
-pnpm dev          # Hono/MCP server + Vite dev server
+pnpm dev          # one URL: Hono serves frontend + API + MCP on :5577
+pnpm dev:vite     # split mode: Hono on :5577 and Vite on :5173
 pnpm build        # typecheck + web build + MCP App single-file build
 pnpm serve        # serve the built app and /mcp endpoint from Hono
 pnpm mcp:stdio    # run the MCP server over stdio
@@ -78,7 +85,7 @@ The MCP server lives in `server/mcp.ts` and uses the same SQLite service as the 
 HTTP endpoint:
 
 ```text
-http://localhost:3001/mcp
+http://localhost:5577/mcp
 ```
 
 Stdio client config example:

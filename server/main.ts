@@ -5,7 +5,7 @@ import * as http from "node:http";
 import { app } from "./http.js";
 import { createMcpServer } from "./mcp.js";
 
-const port = Number.parseInt(process.env.PORT ?? "3001", 10);
+const port = Number.parseInt(process.env.PORT ?? "5577", 10);
 const honoListener = getRequestListener(app.fetch);
 
 function setMcpCorsHeaders(res: http.ServerResponse) {

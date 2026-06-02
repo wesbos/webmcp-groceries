@@ -20,13 +20,24 @@ type ViewMode =
   | "shopping-list"
   | "purchased"
   | "add-item"
-  | "cleanup";
+  | "cleanup"
+  | "code-mode";
+
+type CodeModePayload = {
+  title: string;
+  prompt?: string;
+  html: string;
+  css?: string;
+  javascript?: string;
+  height: number;
+};
 
 type ToolResultWithStores = {
   structuredContent?: {
     view?: ViewMode;
     stores?: Store[];
     storeId?: string;
+    codeMode?: CodeModePayload;
   };
   content?: Array<{ type: string; text?: string }>;
   isError?: boolean;
@@ -56,11 +67,11 @@ export function McpGroceryView() {
   const [stores, setStores] = useState<Store[]>([]);
   const [view, setView] = useState<ViewMode>("board");
   const [selectedStoreId, setSelectedStoreId] = useState<string | undefined>();
+  const [codeMode, setCodeMode] = useState<CodeModePayload | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const connectedRef = useRef(false);
-  const receivedToolResultRef = useRef(false);
 
   const callTool = useCallback(
     async (name: string, args: Record<string, unknown> = {}) => {
@@ -81,9 +92,11 @@ export function McpGroceryView() {
 
         const nextView = result.structuredContent?.view;
         const nextStoreId = result.structuredContent?.storeId;
+        const nextCodeMode = result.structuredContent?.codeMode;
         const nextStores = storesFromResult(result);
         if (nextView) setView(nextView);
         if (nextStoreId !== undefined) setSelectedStoreId(nextStoreId);
+        if (nextCodeMode) setCodeMode(nextCodeMode);
         if (nextStores) setStores(nextStores);
         return result;
       } catch (err) {
@@ -102,7 +115,6 @@ export function McpGroceryView() {
     connectedRef.current = true;
 
     appClient.ontoolresult = (result) => {
-      receivedToolResultRef.current = true;
       const typedResult = result as ToolResultWithStores;
       const nextStores = storesFromResult(typedResult);
       if (typedResult.structuredContent?.view) {
@@ -110,6 +122,9 @@ export function McpGroceryView() {
       }
       if (typedResult.structuredContent?.storeId !== undefined) {
         setSelectedStoreId(typedResult.structuredContent.storeId);
+      }
+      if (typedResult.structuredContent?.codeMode) {
+        setCodeMode(typedResult.structuredContent.codeMode);
       }
       if (nextStores) setStores(nextStores);
     };
@@ -130,11 +145,6 @@ export function McpGroceryView() {
       .connect()
       .then(() => {
         setConnected(true);
-        window.setTimeout(() => {
-          if (!receivedToolResultRef.current) {
-            void callTool("show_grocery_app");
-          }
-        }, 500);
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : "Unable to connect.");
@@ -308,6 +318,8 @@ export function McpGroceryView() {
           disabled={busy || !connected}
           onSubmit={handleAddFocusedItem}
         />
+      ) : view === "code-mode" && codeMode ? (
+        <CodeModeView payload={codeMode} callTool={callTool} />
       ) : (
         <>
           <GroceryBoard
@@ -497,6 +509,286 @@ function FocusedAddItemForm({
           Add
         </button>
       </form>
+    </section>
+  );
+}
+
+function escapeClosingScriptTag(script: string) {
+  return script.replaceAll("</script", "<\\/script");
+}
+
+function codeModeSrcDoc(payload: CodeModePayload) {
+  const bridgeScript = `
+    window.groceryApp = {
+      callTool(name, args = {}) {
+        const id = crypto.randomUUID();
+        window.parent.postMessage({
+          type: "grocery-code-mode-tool-call",
+          id,
+          name,
+          arguments: args,
+        }, "*");
+
+        return new Promise((resolve, reject) => {
+          function handleMessage(event) {
+            const message = event.data;
+            if (!message || message.type !== "grocery-code-mode-tool-result" || message.id !== id) {
+              return;
+            }
+            window.removeEventListener("message", handleMessage);
+            if (message.error) {
+              reject(new Error(message.error));
+            } else {
+              resolve(message.result);
+            }
+          }
+
+          window.addEventListener("message", handleMessage);
+        });
+      },
+      getStores() {
+        return this.callTool("show_grocery_app").then((result) => result.structuredContent?.stores ?? []);
+      },
+      addItem(storeId, itemName) {
+        return this.callTool("add_item", { store_id: storeId, item_name: itemName });
+      },
+      deleteItem(itemId) {
+        return this.callTool("delete_item", { item_id: itemId });
+      },
+      togglePurchased(itemId) {
+        return this.callTool("toggle_purchased", { item_id: itemId });
+      },
+      moveItem(itemId, targetStoreId) {
+        return this.callTool("move_item", { item_id: itemId, target_store_id: targetStoreId });
+      }
+    };
+  `;
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      :root {
+        --yellow: #ffc600;
+        --dark: #000000;
+        --light: #ffffff;
+        --faint: #fbfbfb;
+        color-scheme: light dark;
+        font-family: "Operator Mono", "JetBrains Mono", "Berkeley Mono", "MonoLisa",
+          "Fantasque Sans Mono", "Geist Mono", ui-monospace, monospace;
+        line-height: 1.4;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--light);
+        color: var(--dark);
+        font-size: 16px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-weight: 900;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+
+      h1,
+      h2 {
+        display: inline;
+        background-image: linear-gradient(transparent 60%, var(--yellow) 60%);
+        background-size: 100% 100%;
+        padding-inline: 0.25em;
+      }
+
+      .card,
+      .panel,
+      .widget,
+      form,
+      table {
+        background: var(--light);
+        border: 2.5px solid var(--dark);
+        box-shadow: 5px 5px 0 var(--dark);
+      }
+
+      .card,
+      .panel,
+      .widget,
+      form {
+        padding: 16px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+      }
+
+      ul,
+      ol {
+        padding-left: 1.25rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        border: 2px solid var(--dark);
+        padding: 8px;
+        text-align: left;
+      }
+
+      th {
+        background: var(--yellow);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border: 2.5px solid var(--dark);
+        background: var(--faint);
+        color: var(--dark);
+        padding: 10px 12px;
+      }
+
+      button,
+      .button {
+        border: 2.5px solid var(--dark);
+        background: var(--yellow);
+        color: var(--dark);
+        font-weight: 900;
+        padding: 10px 14px;
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--dark);
+      }
+
+      button:active,
+      .button:active {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0 var(--dark);
+      }
+
+      .muted {
+        opacity: 0.6;
+      }
+
+      .accent {
+        color: var(--dark);
+        background: var(--yellow);
+      }
+
+      ${payload.css ?? ""}
+    </style>
+  </head>
+  <body>
+    ${payload.html}
+    <script>${escapeClosingScriptTag(bridgeScript)}</script>
+    ${
+      payload.javascript
+        ? `<script>${escapeClosingScriptTag(payload.javascript)}</script>`
+        : ""
+    }
+  </body>
+</html>`;
+}
+
+function CodeModeView({
+  payload,
+  callTool,
+}: {
+  payload: CodeModePayload;
+  callTool: (
+    name: string,
+    args?: Record<string, unknown>
+  ) => Promise<ToolResultWithStores>;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    async function handleMessage(event: MessageEvent) {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+
+      const message = event.data as
+        | {
+            type?: string;
+            id?: string;
+            name?: string;
+            arguments?: Record<string, unknown>;
+          }
+        | undefined;
+
+      if (
+        !message ||
+        message.type !== "grocery-code-mode-tool-call" ||
+        !message.id ||
+        !message.name
+      ) {
+        return;
+      }
+
+      try {
+        const result = await callTool(message.name, message.arguments ?? {});
+        iframeRef.current?.contentWindow?.postMessage(
+          {
+            type: "grocery-code-mode-tool-result",
+            id: message.id,
+            result,
+          },
+          "*"
+        );
+      } catch (error) {
+        iframeRef.current?.contentWindow?.postMessage(
+          {
+            type: "grocery-code-mode-tool-result",
+            id: message.id,
+            error: error instanceof Error ? error.message : "Unknown error.",
+          },
+          "*"
+        );
+      }
+    }
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [callTool]);
+
+  return (
+    <section className="mcp-code-mode">
+      <header className="mcp-code-mode-header">
+        <h2>{payload.title}</h2>
+        {payload.prompt && <p>{payload.prompt}</p>}
+      </header>
+      <iframe
+        ref={iframeRef}
+        title={payload.title}
+        className="mcp-code-mode-frame"
+        sandbox="allow-scripts"
+        srcDoc={codeModeSrcDoc(payload)}
+        style={{ height: payload.height }}
+      />
     </section>
   );
 }

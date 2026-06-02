@@ -274,6 +274,66 @@ export function createMcpServer() {
     }
   );
 
+  registerAppTool(
+    server,
+    "show_code_mode",
+    {
+      title: "Show Code Mode",
+      description:
+        "Render an arbitrary custom mini UI in the MCP App. Use this when the user asks for a generated UI, widget, calculator, planner, chart, dashboard, form, visualization, or any custom interface. Provide complete HTML/CSS and optional JavaScript. Match the grocery app style: monospace body font, heavy Inter-style headings, white background, black text and borders, yellow accent #ffc600, thick black borders, square corners, 3-5px black offset shadows, compact bold buttons, simple cards/lists/forms, and scoped CSS. For grocery actions, generated JavaScript can call await window.groceryApp.callTool(name, args), or helpers: getStores(), addItem(storeId, itemName), deleteItem(itemId), togglePurchased(itemId), moveItem(itemId, targetStoreId).",
+      inputSchema: {
+        title: z.string().min(1).describe("Short title for the generated UI"),
+        prompt: z
+          .string()
+          .optional()
+          .describe("The user's request or a short explanation of the UI"),
+        html: z
+          .string()
+          .min(1)
+          .describe(
+            "HTML fragment for the UI body. Do not include html/head/body tags."
+          ),
+        css: z
+          .string()
+          .optional()
+          .describe("CSS for the generated UI. It will be scoped to the inner iframe."),
+        javascript: z
+          .string()
+          .optional()
+          .describe(
+            "Optional JavaScript for interactivity. It runs inside an isolated iframe."
+          ),
+        height: z
+          .number()
+          .int()
+          .min(120)
+          .max(900)
+          .optional()
+          .describe("Requested component height in pixels. Defaults to 360."),
+      },
+      _meta: appToolMeta,
+    },
+    async ({ title, prompt, html, css, javascript, height }) => ({
+      content: [
+        {
+          type: "text" as const,
+          text: `Showing generated UI: ${title}`,
+        },
+      ],
+      structuredContent: {
+        view: "code-mode",
+        codeMode: {
+          title,
+          prompt,
+          html,
+          css,
+          javascript,
+          height: height ?? 360,
+        },
+      },
+    })
+  );
+
   server.registerTool(
     "get_stores",
     {

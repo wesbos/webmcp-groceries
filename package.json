@@ -4,8 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n SERVER,WEB -c blue,green \"pnpm dev:server\" \"pnpm dev:web\"",
-    "dev:web": "vite",
+    "dev": "pnpm build && concurrently -n SERVER,WEB,MCP -c blue,green,magenta \"pnpm dev:server\" \"pnpm dev:web\" \"pnpm dev:mcp\"",
+    "dev:vite": "concurrently -n SERVER,VITE -c blue,green \"pnpm dev:server\" \"vite\"",
+    "dev:web": "cross-env WATCH_BUILD=1 vite build --watch",
+    "dev:mcp": "cross-env MCP_APP=1 WATCH_BUILD=1 vite build --watch",
     "dev:server": "tsx watch server/main.ts",
     "typecheck": "tsc -b",
     "build:web": "vite build",
